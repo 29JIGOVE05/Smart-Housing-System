@@ -11,8 +11,6 @@ import json
 import time
 from pushbullet import Pushbullet
 import os
-
-# Pushbullet setup
 PUSHBULLET_API_KEY = "XYZ"
 pb = Pushbullet(PUSHBULLET_API_KEY)
 
@@ -20,21 +18,16 @@ pb = Pushbullet(PUSHBULLET_API_KEY)
 pygame.mixer.init()
 alert_sound = pygame.mixer.Sound('/Users/georg/Desktop/alert.wav')
 
-# OpenCV setup
 cap = cv2.VideoCapture(0)
 
-# Mediapipe pose setup
 mpPose = mp.solutions.pose
 pose = mpPose.Pose()
 mpDraw = mp.solutions.drawing_utils
 
-# Load the LSTM model
 custom_objects = {'Orthogonal': tf.keras.initializers.Orthogonal, 'Sequential': Sequential}
 with h5py.File("/Users/georg/Desktop/george/LSTM-Actions-Recognition-main/lstm-model.h5", 'r') as f:
     model_config = f.attrs.get('model_config')
     model_config = json.loads(model_config)
-
-    # Remove unsupported attributes
     for layer in model_config['config']['layers']:
         if 'time_major' in layer['config']:
             del layer['config']['time_major']
@@ -50,23 +43,18 @@ with h5py.File("/Users/georg/Desktop/george/LSTM-Actions-Recognition-main/lstm-m
             layer_weights = [weights_group[layer_name][weight_name] for weight_name in weight_names]
             layer.set_weights(layer_weights)
 
-# Landmark list and labels
 lm_list = []
 label = "aggression"
 neutral_label = "no action"
 last_alert_time = time.time() - 60
-
-# Frame buffer (10 seconds max)
-fps = int(cap.get(cv2.CAP_PROP_FPS)) or 30  # Default to 30 FPS if unavailable
-buffer_size = fps * 10  # 10-second buffer
+fps = int(cap.get(cv2.CAP_PROP_FPS)) or 30
+buffer_size = fps * 10
 frame_buffer = []
 
 # Create directory for video storage
 video_dir = "/Users/georg/Desktop/george/VideoSegments"
 if not os.path.exists(video_dir):
     os.makedirs(video_dir)
-
-# Helper functions
 def make_landmark_timestep(results):
     c_lm = []
     for lm in results.pose_landmarks.landmark:
@@ -144,11 +132,8 @@ def detect(model, lm_list, frame, frame_size):
 
 def run():
     global frame_buffer, lm_list, label
-
-    # Main loop
     i = 0
     warm_up_frames = 60
-
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -156,8 +141,6 @@ def run():
 
         frameRGB = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = pose.process(frameRGB)
-
-        # Add frame to buffer
         if len(frame_buffer) >= buffer_size:
             frame_buffer.pop(0)
         frame_buffer.append(frame)
@@ -176,8 +159,6 @@ def run():
             cv2.imshow("Pose Detection", frame)
             if cv2.waitKey(1) == ord('q'):
                 break
-
-    # Save remaining landmarks to a file
     df = pd.DataFrame(lm_list)
     df.to_csv(f"{label}.csv")
 
